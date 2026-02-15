@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DailyMenu – Digital Menu Board</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --orange: #f97316;
+      --orange-dark: #ea580c;
+      --orange-soft: rgba(249, 115, 22, 0.12);
+      --yellow: #fbbf24;
+      --yellow-light: #fef3c7;
+      --green: #22c55e;
+      --green-dark: #16a34a;
+      --red: #dc2626;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --white: #fff;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, var(--yellow-light) 0%, #fffbeb 35%, #fff 70%);
+      min-height: 100vh;
+      color: var(--gray-800);
+    }
+
+    .view { display: none; min-height: 100vh; }
+    .view.active { display: block; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem 1.25rem;
+      border: none;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.05s, box-shadow 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--orange); color: var(--white); width: 100%; box-shadow: 0 2px 8px var(--orange-soft); }
+    .btn-primary:hover { background: var(--orange-dark); box-shadow: 0 4px 12px var(--orange-soft); }
+    .btn-secondary { background: var(--white); color: var(--orange); border: 2px solid var(--orange); }
+    .btn-secondary:hover { background: var(--yellow-light); }
+    .btn-display { background: var(--green); color: var(--white); box-shadow: 0 2px 8px rgba(34, 197, 94, 0.25); }
+    .btn-display:hover { background: var(--green-dark); }
+    .btn-danger { background: var(--red); color: var(--white); }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-small { padding: 0.5rem 1rem; font-size: 0.85rem; border-radius: 10px; }
+    .btn-ghost { background: transparent; color: var(--gray-700); border: 1px solid var(--gray-200); }
+    .btn-ghost:hover { background: var(--gray-100); }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      margin-bottom: 0.4rem;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--orange);
+      box-shadow: 0 0 0 4px var(--orange-soft);
+    }
+    .form-group textarea { min-height: 72px; resize: vertical; }
+    .form-error { color: var(--red); font-size: 0.85rem; margin-top: 0.35rem; }
+
+    /* ========== LANDING ========== */
+    .landing-screen {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+    .landing-card {
+      background: var(--white);
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(249, 115, 22, 0.12), 0 0 0 1px rgba(0,0,0,0.04);
+      padding: 0;
+      width: 100%;
+      max-width: 420px;
+      overflow: hidden;
+    }
+    .landing-card .card-head {
+      background: linear-gradient(135deg, var(--orange) 0%, var(--orange-dark) 100%);
+      padding: 2rem 2rem 1.5rem;
+      text-align: center;
+    }
+    .landing-card .card-head h1 {
+      color: var(--white);
+      font-size: 1.85rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.02em;
+    }
+    .landing-card .card-head .subtitle {
+      color: rgba(255,255,255,0.9);
+      font-size: 0.9rem;
+      margin-bottom: 0;
+    }
+    .landing-card .card-body { padding: 1.75rem 2rem 2rem; }
+    .landing-tabs {
+      display: flex;
+      background: var(--gray-100);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 1.5rem;
+    }
+    .landing-tabs .btn {
+      flex: 1;
+      border: none;
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-size: 0.9rem;
+      background: transparent;
+      color: var(--gray-600);
+    }
+    .landing-tabs .btn:hover { color: var(--gray-800); background: rgba(255,255,255,0.7); }
+    .landing-tabs .btn.active {
+      background: var(--white);
+      color: var(--orange);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+    .auth-form .form-group { margin-bottom: 1.1rem; }
+    .auth-form .form-group:last-of-type { margin-bottom: 1.25rem; }
+    .auth-form .btn-primary { padding: 0.85rem; border-radius: 12px; }
+    .auth-error { color: var(--red); font-size: 0.85rem; text-align: center; margin-top: 0.6rem; }
+
+    /* ========== DASHBOARD ========== */
+    .dashboard { padding: 1rem 1.25rem; padding-bottom: 3rem; max-width: 1200px; margin: 0 auto; }
+    .dashboard-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      padding: 1rem 1.25rem;
+      background: var(--white);
+      border-radius: 16px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+      border: 1px solid var(--gray-200);
+    }
+    .dashboard-header .brand h1 {
+      color: var(--orange);
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .dashboard-header .welcome {
+      font-size: 0.9rem;
+      color: var(--gray-500);
+      margin-top: 0.15rem;
+    }
+    .dashboard-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    .add-form {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.5rem 1.5rem 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+      border: 1px solid var(--gray-200);
+      border-left: 4px solid var(--orange);
+    }
+    .add-form h2 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 1.15rem;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 100px 130px auto;
+      gap: 0.85rem;
+      align-items: end;
+    }
+    @media (max-width: 700px) {
+      .form-row { grid-template-columns: 1fr; }
+      .dashboard { padding-left: 1rem; padding-right: 1rem; }
+    }
+    .form-row .form-group { margin-bottom: 0; }
+    .form-row-2 { display: grid; grid-template-columns: 1fr auto; gap: 0.85rem; align-items: end; margin-top: 0.85rem; }
+    @media (max-width: 700px) { .form-row-2 { grid-template-columns: 1fr; } }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      padding: 1rem 1.25rem;
+      background: var(--white);
+      border-radius: 14px;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+    }
+    .toolbar label { font-weight: 600; font-size: 0.875rem; color: var(--gray-700); }
+    .toolbar input[type="search"] {
+      padding: 0.55rem 0.85rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      min-width: 200px;
+      transition: border-color 0.2s;
+    }
+    .toolbar input[type="search"]:focus {
+      outline: none;
+      border-color: var(--orange);
+    }
+    .toolbar select {
+      padding: 0.55rem 0.85rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      min-width: 140px;
+    }
+
+    .menu-section { margin-bottom: 1.75rem; padding: 0 0.25rem; }
+    .menu-section h3 {
+      color: var(--orange);
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 3px solid var(--yellow);
+    }
+    .menu-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.1rem;
+    }
+    .menu-card {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 1.2rem;
+      border: 1px solid var(--gray-200);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      transition: box-shadow 0.2s, opacity 0.2s, border-color 0.2s;
+    }
+    .menu-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .menu-card.sold-out {
+      opacity: 0.75;
+      background: var(--gray-100);
+      border-color: var(--gray-200);
+    }
+    .menu-card .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .menu-card .dish-name { font-weight: 700; font-size: 1.08rem; color: var(--gray-800); line-height: 1.3; }
+    .menu-card .price { color: var(--orange); font-weight: 700; font-size: 1.15rem; margin-bottom: 0.35rem; }
+    .menu-card .category-tag { font-size: 0.8rem; color: var(--gray-500); margin-bottom: 0.4rem; }
+    .menu-card .description { font-size: 0.875rem; color: var(--gray-600); margin-bottom: 1rem; line-height: 1.45; }
+    .menu-card .card-actions {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--gray-200);
+    }
+    .menu-card .card-actions .btn { flex: 1; min-width: 0; }
+
+    /* Toggle switch */
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .toggle {
+      width: 44px;
+      height: 24px;
+      background: var(--gray-200);
+      border-radius: 12px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle.on { background: var(--green); }
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--white);
+      top: 2px;
+      left: 2px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    .toggle.on::after { transform: translateX(20px); }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.3rem 0.6rem;
+      border-radius: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .badge-available { background: #dcfce7; color: var(--green-dark); }
+    .badge-soldout { background: #fee2e2; color: var(--red); }
+
+    /* Share link modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 1rem;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 1.75rem;
+      max-width: 440px;
+      width: 100%;
+      box-shadow: 0 24px 48px rgba(0,0,0,0.18);
+    }
+    .modal h3 { margin-bottom: 0.5rem; color: var(--gray-800); font-size: 1.2rem; }
+    .modal p { font-size: 0.9rem; color: var(--gray-500); margin-bottom: 1rem; line-height: 1.45; }
+    .modal input { width: 100%; padding: 0.7rem 0.9rem; border: 2px solid var(--gray-200); border-radius: 10px; font-size: 0.9rem; }
+    .modal-actions { display: flex; gap: 0.5rem; margin-top: 1.25rem; }
+    .modal-actions .btn:first-child { flex: 1; }
+
+    /* ========== CUSTOMER VIEW (light, warm) ========== */
+    .customer-view {
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--yellow-light) 0%, #fffbeb 40%, #fff 100%);
+      color: var(--gray-800);
+      padding: 1.5rem 1.5rem 2.5rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    .customer-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1.25rem;
+      border-bottom: 3px solid var(--orange);
+    }
+    .customer-header h1 {
+      font-size: clamp(1.75rem, 5vw, 2.75rem);
+      color: var(--orange);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .customer-section { margin-bottom: 2rem; }
+    .customer-section h2 {
+      font-size: clamp(1.4rem, 3.5vw, 2rem);
+      color: var(--orange);
+      font-weight: 700;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--yellow);
+    }
+    .customer-items {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+    .customer-item {
+      background: var(--white);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border: 1px solid var(--gray-200);
+      border-left: 4px solid var(--green);
+    }
+    .customer-item .name {
+      font-size: clamp(1.3rem, 3.2vw, 1.85rem);
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 0.4rem;
+      line-height: 1.2;
+    }
+    .customer-item .price {
+      font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+      color: var(--orange);
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .customer-item .description {
+      font-size: clamp(0.95rem, 2vw, 1.05rem);
+      color: var(--gray-600);
+      line-height: 1.45;
+    }
+    .customer-empty {
+      text-align: center;
+      padding: 3rem 1rem;
+      font-size: clamp(1.1rem, 3vw, 1.4rem);
+      color: var(--gray-500);
+    }
+  </style>
+</head>
+<body>
+  <!-- LANDING -->
+  <div id="view-landing" class="view active">
+    <div class="landing-screen">
+      <div class="landing-card">
+        <div class="card-head">
+          <h1>DailyMenu</h1>
+          <p class="subtitle">Digital menu board for your restaurant</p>
+        </div>
+        <div class="card-body">
+          <div class="landing-tabs">
+            <button type="button" class="btn active" data-tab="login">Login</button>
+            <button type="button" class="btn" data-tab="register">Register</button>
+          </div>
+          <form id="login-form" class="auth-form active">
+          <div class="form-group">
+            <label for="login-email">Email</label>
+            <input type="email" id="login-email" placeholder="your@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <input type="password" id="login-password" placeholder="Password" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Log in</button>
+          <p id="login-error" class="auth-error" style="display:none;"></p>
+        </form>
+        <form id="register-form" class="auth-form">
+          <div class="form-group">
+            <label for="reg-restaurant">Restaurant name</label>
+            <input type="text" id="reg-restaurant" placeholder="e.g. Mama's Kitchen" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-owner">Owner name</label>
+            <input type="text" id="reg-owner" placeholder="Your name" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-email">Email</label>
+            <input type="email" id="reg-email" placeholder="your@email.com" required>
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <input type="password" id="reg-password" placeholder="Min 6 characters" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-primary">Create account</button>
+          <p id="register-error" class="auth-error" style="display:none;"></p>
+        </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="view-dashboard" class="view">
+    <div class="dashboard">
+      <header class="dashboard-header">
+        <div class="brand">
+          <h1 id="dashboard-title">DailyMenu</h1>
+          <p class="welcome" id="dashboard-welcome">Welcome back</p>
+        </div>
+        <div class="dashboard-actions">
+          <button type="button" class="btn btn-display btn-small" id="btn-share-link">Share Menu Link</button>
+          <button type="button" class="btn btn-secondary btn-small" id="btn-logout">Logout</button>
+        </div>
+      </header>
+
+      <section class="add-form">
+        <h2 id="form-title">Add menu item</h2>
+        <form id="item-form">
+          <input type="hidden" id="item-id" value="">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="item-name">Dish name</label>
+              <input type="text" id="item-name" placeholder="e.g. Beef Sinigang" required>
+            </div>
+            <div class="form-group">
+              <label for="item-price">Price (₱)</label>
+              <input type="number" id="item-price" placeholder="0" min="0" step="1" required>
+            </div>
+            <div class="form-group">
+              <label for="item-category">Category</label>
+              <select id="item-category">
+                <option value="Breakfast">Breakfast</option>
+                <option value="Lunch">Lunch</option>
+                <option value="Dinner">Dinner</option>
+                <option value="Snacks">Snacks</option>
+                <option value="Drinks">Drinks</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button type="submit" class="btn btn-primary" id="item-submit-btn">Add item</button>
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="item-description">Description (optional)</label>
+              <input type="text" id="item-description" placeholder="Short description">
+            </div>
+            <div class="form-group" id="form-cancel-wrap" style="display:none;margin-bottom:0;">
+              <button type="button" class="btn btn-ghost" id="item-cancel">Cancel</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <div class="toolbar">
+        <label for="search-items">Search:</label>
+        <input type="search" id="search-items" placeholder="Search by name">
+        <label for="filter-category">Category:</label>
+        <select id="filter-category">
+          <option value="">All</option>
+          <option value="Breakfast">Breakfast</option>
+          <option value="Lunch">Lunch</option>
+          <option value="Dinner">Dinner</option>
+          <option value="Snacks">Snacks</option>
+          <option value="Drinks">Drinks</option>
+        </select>
+        <button type="button" class="btn btn-danger btn-small" id="btn-clear-menu">Clear Today's Menu</button>
+      </div>
+
+      <div id="menu-board"></div>
+    </div>
+  </div>
+
+  <!-- SHARE MODAL -->
+  <div id="share-modal" class="modal-overlay">
+    <div class="modal">
+      <h3>Share menu link</h3>
+      <p>Share this link with customers to show your live menu (read-only).</p>
+      <input type="text" id="share-url" readonly>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-copy-link">Copy link</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOMER VIEW (public) -->
+  <div id="view-customer" class="view">
+    <div class="customer-view">
+      <div class="customer-header">
+        <h1 id="customer-restaurant-name">Today's Menu</h1>
+      </div>
+      <div id="customer-board"></div>
+    </div>
+  </div>
+
+  <script>
+(function() {
+  const USERS_KEY = 'dailyMenu_users';
+  const ITEMS_KEY = 'dailyMenu_items';
+  const CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Drinks'];
+
+  function getUsers() {
+    try {
+      const raw = localStorage.getItem(USERS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) { return []; }
+  }
+  function setUsers(users) { localStorage.setItem(USERS_KEY, JSON.stringify(users)); }
+
+  function getItems() {
+    try {
+      const raw = localStorage.getItem(ITEMS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (_) { return []; }
+  }
+  function setItems(items) { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); }
+
+  let currentUser = null;
+  function setCurrentUser(user) { currentUser = user; }
+  function getCurrentUser() { return currentUser; }
+
+  function showView(viewId) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    const el = document.getElementById(viewId);
+    if (el) el.classList.add('active');
+  }
+
+  function escapeHtml(s) {
+    if (!s) return '';
+    const div = document.createElement('div');
+    div.textContent = s;
+    return div.innerHTML;
+  }
+  function formatPrice(n) {
+    return Number(n).toLocaleString('en-PH', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  }
+
+  function id() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  // ----- Landing tabs -----
+  document.querySelectorAll('.landing-tabs .btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const tab = this.dataset.tab;
+      document.querySelectorAll('.landing-tabs .btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+      this.classList.add('active');
+      document.getElementById(tab === 'login' ? 'login-form' : 'register-form').classList.add('active');
+      document.getElementById('login-error').style.display = 'none';
+      document.getElementById('register-error').style.display = 'none';
+    });
+  });
+
+  // ----- Register -----
+  document.getElementById('register-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const restaurant = document.getElementById('reg-restaurant').value.trim();
+    const owner = document.getElementById('reg-owner').value.trim();
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    const password = document.getElementById('reg-password').value;
+    const errEl = document.getElementById('register-error');
+    if (!restaurant || !owner || !email || !password) {
+      errEl.textContent = 'Please fill all fields.';
+      errEl.style.display = 'block';
+      return;
+    }
+    if (password.length < 6) {
+      errEl.textContent = 'Password must be at least 6 characters.';
+      errEl.style.display = 'block';
+      return;
+    }
+    const users = getUsers();
+    if (users.some(u => u.email.toLowerCase() === email)) {
+      errEl.textContent = 'This email is already registered.';
+      errEl.style.display = 'block';
+      return;
+    }
+    const user = {
+      id: id(),
+      restaurantName: restaurant,
+      ownerName: owner,
+      email,
+      password
+    };
+    users.push(user);
+    setUsers(users);
+    setCurrentUser(user);
+    errEl.style.display = 'none';
+    showView('view-dashboard');
+    updateDashboardHeader();
+    renderMenuBoard();
+  });
+
+  // ----- Login -----
+  document.getElementById('login-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+    const errEl = document.getElementById('login-error');
+    const users = getUsers();
+    const user = users.find(u => u.email.toLowerCase() === email && u.password === password);
+    if (!user) {
+      errEl.textContent = 'Invalid email or password.';
+      errEl.style.display = 'block';
+      return;
+    }
+    setCurrentUser(user);
+    errEl.style.display = 'none';
+    showView('view-dashboard');
+    updateDashboardHeader();
+    renderMenuBoard();
+  });
+
+  function updateDashboardHeader() {
+    const u = getCurrentUser();
+    if (!u) return;
+    document.getElementById('dashboard-title').textContent = u.restaurantName;
+    document.getElementById('dashboard-welcome').textContent = 'Welcome, ' + u.ownerName;
+  }
+
+  // ----- Logout -----
+  document.getElementById('btn-logout').addEventListener('click', function() {
+    setCurrentUser(null);
+    showView('view-landing');
+  });
+
+  // ----- Add / Edit item -----
+  const itemForm = document.getElementById('item-form');
+  const formTitle = document.getElementById('form-title');
+  const submitBtn = document.getElementById('item-submit-btn');
+  const cancelWrap = document.getElementById('form-cancel-wrap');
+
+  itemForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const uid = getCurrentUser();
+    if (!uid) return;
+    const editId = document.getElementById('item-id').value;
+    const name = document.getElementById('item-name').value.trim();
+    const price = document.getElementById('item-price').value;
+    const category = document.getElementById('item-category').value;
+    const description = document.getElementById('item-description').value.trim();
+    if (!name) return;
+    const items = getItems();
+    if (editId) {
+      const item = items.find(i => i.id === editId && i.userId === uid.id);
+      if (item) {
+        item.name = name;
+        item.price = parseFloat(price) || 0;
+        item.category = category;
+        item.description = description || '';
+      }
+      setItems(items);
+      cancelEdit();
+    } else {
+      items.push({
+        id: id(),
+        userId: uid.id,
+        name,
+        price: parseFloat(price) || 0,
+        category,
+        description: description || '',
+        available: true
+      });
+      setItems(items);
+    }
+    itemForm.reset();
+    document.getElementById('item-id').value = '';
+    renderMenuBoard();
+  });
+
+  function cancelEdit() {
+    document.getElementById('item-id').value = '';
+    formTitle.textContent = 'Add menu item';
+    submitBtn.textContent = 'Add item';
+    cancelWrap.style.display = 'none';
+    itemForm.reset();
+  }
+
+  document.getElementById('item-cancel').addEventListener('click', cancelEdit);
+
+  function editItem(item) {
+    document.getElementById('item-id').value = item.id;
+    document.getElementById('item-name').value = item.name;
+    document.getElementById('item-price').value = item.price;
+    document.getElementById('item-category').value = item.category;
+    document.getElementById('item-description').value = item.description || '';
+    formTitle.textContent = 'Edit menu item';
+    submitBtn.textContent = 'Update item';
+    cancelWrap.style.display = 'block';
+  }
+
+  // ----- Filter & search -----
+  const filterCategory = document.getElementById('filter-category');
+  const searchInput = document.getElementById('search-items');
+  filterCategory.addEventListener('change', renderMenuBoard);
+  searchInput.addEventListener('input', renderMenuBoard);
+
+  // ----- Clear menu -----
+  document.getElementById('btn-clear-menu').addEventListener('click', function() {
+    if (!confirm('Remove all menu items for today? This cannot be undone.')) return;
+    const uid = getCurrentUser();
+    if (!uid) return;
+    const items = getItems().filter(i => i.userId !== uid.id);
+    setItems(items);
+    renderMenuBoard();
+  });
+
+  // ----- Render menu board -----
+  function renderMenuBoard() {
+    const uid = getCurrentUser();
+    if (!uid) return;
+    let items = getItems().filter(i => i.userId === uid.id);
+    const filter = filterCategory.value;
+    if (filter) items = items.filter(i => i.category === filter);
+    const search = searchInput.value.trim().toLowerCase();
+    if (search) items = items.filter(i => i.name.toLowerCase().includes(search));
+    const byCat = {};
+    CATEGORIES.forEach(c => { byCat[c] = []; });
+    items.forEach(i => { if (byCat[i.category]) byCat[i.category].push(i); });
+
+    const board = document.getElementById('menu-board');
+    board.innerHTML = '';
+
+    CATEGORIES.forEach(cat => {
+      const list = byCat[cat];
+      if (!list.length) return;
+      const section = document.createElement('div');
+      section.className = 'menu-section';
+      section.innerHTML = '<h3>' + cat + '</h3>';
+      const cards = document.createElement('div');
+      cards.className = 'menu-cards';
+      list.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'menu-card' + (item.available ? '' : ' sold-out');
+        card.dataset.id = item.id;
+        card.innerHTML =
+          '<div class="card-header">' +
+            '<span class="dish-name">' + escapeHtml(item.name) + '</span>' +
+            '<span class="badge ' + (item.available ? 'badge-available">Available' : 'badge-soldout">Sold out') + '</span>' +
+          '</div>' +
+          '<div class="price">₱' + formatPrice(item.price) + '</div>' +
+          '<div class="category-tag">' + escapeHtml(item.category) + '</div>' +
+          (item.description ? '<div class="description">' + escapeHtml(item.description) + '</div>' : '') +
+          '<div class="card-actions">' +
+            '<span class="toggle-wrap"><span class="toggle' + (item.available ? ' on' : '') + '" data-id="' + escapeHtml(item.id) + '" title="Toggle availability"></span><span>' + (item.available ? 'Available' : 'Sold out') + '</span></span>' +
+            '<button type="button" class="btn btn-secondary btn-small btn-edit">Edit</button>' +
+            '<button type="button" class="btn btn-danger btn-small btn-delete">Delete</button>' +
+          '</div>';
+        cards.appendChild(card);
+      });
+      section.appendChild(cards);
+      board.appendChild(section);
+    });
+
+    if (!board.innerHTML) {
+      board.innerHTML = '<p style="text-align:center;color:var(--gray-500);padding:2rem;">No menu items. Add some above or adjust filters.</p>';
+    }
+
+    board.querySelectorAll('.toggle').forEach(tog => {
+      tog.addEventListener('click', function() {
+        const id = this.dataset.id;
+        const items = getItems();
+        const item = items.find(i => i.id === id && i.userId === uid.id);
+        if (item) {
+          item.available = !item.available;
+          setItems(items);
+          renderMenuBoard();
+        }
+      });
+    });
+    board.querySelectorAll('.btn-edit').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const id = this.closest('.menu-card').dataset.id;
+        const item = getItems().find(i => i.id === id && i.userId === uid.id);
+        if (item) editItem(item);
+      });
+    });
+    board.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', function() {
+        const card = this.closest('.menu-card');
+        const id = card.dataset.id;
+        const item = getItems().find(i => i.id === id && i.userId === uid.id);
+        if (!item) return;
+        if (confirm('Delete "' + item.name + '"?')) {
+          setItems(getItems().filter(i => i.id !== id));
+          renderMenuBoard();
+        }
+      });
+    });
+  }
+
+  // ----- Share link -----
+  document.getElementById('btn-share-link').addEventListener('click', function() {
+    const u = getCurrentUser();
+    if (!u) return;
+    const url = window.location.origin + window.location.pathname + '?view=menu&id=' + encodeURIComponent(u.id);
+    document.getElementById('share-url').value = url;
+    document.getElementById('share-modal').classList.add('active');
+  });
+  document.getElementById('btn-close-modal').addEventListener('click', function() {
+    document.getElementById('share-modal').classList.remove('active');
+  });
+  document.getElementById('btn-copy-link').addEventListener('click', function() {
+    const url = document.getElementById('share-url').value;
+    const btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function() {
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = 'Copy link'; }, 2000);
+      });
+    } else {
+      const input = document.getElementById('share-url');
+      input.select();
+      document.execCommand('copy');
+      btn.textContent = 'Copied!';
+      setTimeout(function() { btn.textContent = 'Copy link'; }, 2000);
+    }
+  });
+
+  // ----- Customer view (public) -----
+  function renderCustomerView(userId) {
+    const users = getUsers();
+    const user = users.find(u => u.id === userId);
+    const restaurantName = user ? user.restaurantName : 'Menu';
+    document.getElementById('customer-restaurant-name').textContent = restaurantName;
+    const items = getItems().filter(i => i.userId === userId && i.available);
+    const byCat = {};
+    CATEGORIES.forEach(c => { byCat[c] = []; });
+    items.forEach(i => { if (byCat[i.category]) byCat[i.category].push(i); });
+
+    const board = document.getElementById('customer-board');
+    board.innerHTML = '';
+    let hasAny = false;
+    CATEGORIES.forEach(cat => {
+      const list = byCat[cat];
+      if (!list.length) return;
+      hasAny = true;
+      const section = document.createElement('div');
+      section.className = 'customer-section';
+      section.innerHTML = '<h2>' + cat + '</h2>';
+      const div = document.createElement('div');
+      div.className = 'customer-items';
+      list.forEach(item => {
+        const el = document.createElement('div');
+        el.className = 'customer-item';
+        el.innerHTML =
+          '<div class="name">' + escapeHtml(item.name) + '</div>' +
+          '<div class="price">₱' + formatPrice(item.price) + '</div>' +
+          (item.description ? '<div class="description">' + escapeHtml(item.description) + '</div>' : '');
+        div.appendChild(el);
+      });
+      section.appendChild(div);
+      board.appendChild(section);
+    });
+    if (!hasAny) {
+      board.innerHTML = '<div class="customer-empty">No items available right now. Check back later.</div>';
+    }
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const viewParam = urlParams.get('view');
+  const idParam = urlParams.get('id');
+  if (viewParam === 'menu' && idParam) {
+    showView('view-customer');
+    renderCustomerView(idParam);
+  }
+})();
+  </script>
+</body>
+</html>
